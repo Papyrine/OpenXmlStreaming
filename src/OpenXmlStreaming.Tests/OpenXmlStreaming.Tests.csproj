@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
@@ -11,8 +11,5 @@
     <PackageReference Include="Verify.OpenXml" />
     <PackageReference Include="DiffEngine" />
     <ProjectReference Include="..\OpenXmlStreaming\OpenXmlStreaming.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageVersion Update="Verify.OpenXml" Version="1.13.0" />
   </ItemGroup>
 </Project>

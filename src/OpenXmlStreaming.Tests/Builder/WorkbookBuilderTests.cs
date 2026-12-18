@@ -57,7 +57,7 @@ public class WorkbookBuilderTests
     {
         using var stream = new MemoryStream();
         var workbook = new StreamingWorkbookBuilder(stream, leaveOpen: true);
-        workbook.Dispose();
+        await workbook.DisposeAsync();
 
         await Assert.That(() =>
             workbook.AddWorksheet("Late", new(new SheetData()))).ThrowsExactly<InvalidOperationException>();

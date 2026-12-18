@@ -59,7 +59,7 @@ public class PresentationBuilderTests
     {
         using var stream = new MemoryStream();
         var presentation = new StreamingPresentationBuilder(stream, leaveOpen: true);
-        presentation.Dispose();
+        await presentation.DisposeAsync();
 
         await Assert.That(() =>
             presentation.AddSlide(TitleSlide("Late"))).ThrowsExactly<InvalidOperationException>();

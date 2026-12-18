@@ -1,5 +1,3 @@
-namespace OpenXmlStreaming;
-
 /// <summary>
 /// Write-only, forward-only buffer between a sync writer (e.g. <see cref="ZipArchive"/>
 /// in Create mode) and a target stream that benefits from larger/async writes

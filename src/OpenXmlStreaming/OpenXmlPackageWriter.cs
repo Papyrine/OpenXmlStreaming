@@ -78,7 +78,7 @@ public sealed class OpenXmlPackageWriter :
 
         id ??= "rId" + (++nextRelId).ToString(CultureInfo.InvariantCulture);
 
-        relationships.Add(new(partUri, relationshipType, id, TargetMode.Internal));
+        relationships.Add(new(partUri, relationshipType, id));
         return id;
     }
 
