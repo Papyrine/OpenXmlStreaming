@@ -53,7 +53,9 @@ public partial class Samples
             new("/word/document.xml", UriKind.Relative),
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml");
 
-        using var xmlWriter = OpenXmlWriter.Create(entry.Stream);
+        // OpenXmlWriter.Create(Stream) defaults to UTF-8 with a byte-order mark.
+        // Pass a BOM-less encoding to match the parts WritePart produces.
+        using var xmlWriter = OpenXmlWriter.Create(entry.Stream, new UTF8Encoding(false));
         xmlWriter.WriteStartDocument();
         xmlWriter.WriteStartElement(new Document());
         xmlWriter.WriteStartElement(new Body());
@@ -153,6 +155,22 @@ public partial class Samples
             leaveOpen: true,
             // 1 MB
             bufferSize: 1024 * 1024);
+        #endregion
+    }
+
+    [Test]
+    public async Task CustomCompressionLevel()
+    {
+        using var stream = new MemoryStream();
+
+        #region custom-compression-level
+        // Fastest trades a somewhat larger package for less CPU time spent
+        // deflating — worthwhile for large documents written to a fast sink.
+        // Also accepted by the StreamingDocument factories and the builders.
+        await using var workbook = new StreamingWorkbookBuilder(
+            stream,
+            leaveOpen: true,
+            compressionLevel: CompressionLevel.Fastest);
         #endregion
     }
 

@@ -20,7 +20,7 @@ https://nuget.org/packages/OpenXmlStreaming/
 
 ## Why
 
-`DocumentFormat.OpenXml` and `System.IO.Packaging` require a seekable stream because the underlying ZIP writer patches headers in place. That forces callers to either buffer the full package to a `MemoryStream` before flushing it to the network, or write to a temporary file. `OpenXmlStreaming` uses `ZipArchive` in `Create` mode, which emits ZIP data descriptors instead of back-patching, allowing true forward-only output.
+`DocumentFormat.OpenXml`'s `XxxDocument.Create(stream, ...)` cannot target a non-seekable or write-only stream. The SDK requires the stream to be readable, always opens the underlying `System.IO.Packaging` package for `ReadWrite` (which puts `ZipArchive` in `Update` mode and so needs a readable, seekable stream), and reads existing relationships back as parts are added. `System.IO.Packaging` on its own is less restrictive — on .NET Core, `Package.Open(stream, FileMode.Create, FileAccess.Write)` accepts a non-seekable stream — but the SDK does not expose that mode. That forces SDK callers to either buffer the full package to a `MemoryStream` before flushing it to the network, or write to a temporary file. `OpenXmlStreaming` writes the ZIP itself using `ZipArchive` in `Create` mode, which emits ZIP data descriptors instead of back-patching local headers, allowing true forward-only output while still using the SDK's element classes for serialization.
 
 
 ## When to use
@@ -70,7 +70,7 @@ using var word = StreamingDocument.CreateWord(stream, leaveOpen: true);
 using var spreadsheet = StreamingDocument.CreateSpreadsheet(stream, leaveOpen: true);
 using var presentation = StreamingDocument.CreatePresentation(stream, leaveOpen: true);
 ```
-<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L95-L103' title='Snippet source file'>snippet source</a> | <a href='#snippet-construction-variants' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L97-L105' title='Snippet source file'>snippet source</a> | <a href='#snippet-construction-variants' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 | Method | Description |
@@ -101,7 +101,7 @@ var relationship = new PartRelationship(
     // default
     targetMode: TargetMode.Internal);
 ```
-<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L109-L118' title='Snippet source file'>snippet source</a> | <a href='#snippet-part-relationship-struct' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L111-L120' title='Snippet source file'>snippet source</a> | <a href='#snippet-part-relationship-struct' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -234,7 +234,7 @@ word.WriteDocument(
                     Id = footerId
                 }))));
 ```
-<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L164-L219' title='Snippet source file'>snippet source</a> | <a href='#snippet-word-document-builder' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L182-L237' title='Snippet source file'>snippet source</a> | <a href='#snippet-word-document-builder' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 `AddStyles`/`AddNumbering`/`AddHeader`/`AddFooter` write the sub-part immediately and return the relationship id. For sub-parts that the document body needs to reference by id (`HeaderReference`, `FooterReference`), pass the returned string into the appropriate content element. `WriteDocument` writes the main `word/document.xml` last, with all accumulated relationships wired up — **it is explicit rather than dispose-triggered** because only the caller can produce a body that references the ids the builder hands out.
@@ -343,7 +343,9 @@ using var entry = writer.CreatePart(
     new("/word/document.xml", UriKind.Relative),
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml");
 
-using var xmlWriter = OpenXmlWriter.Create(entry.Stream);
+// OpenXmlWriter.Create(Stream) defaults to UTF-8 with a byte-order mark.
+// Pass a BOM-less encoding to match the parts WritePart produces.
+using var xmlWriter = OpenXmlWriter.Create(entry.Stream, new UTF8Encoding(false));
 xmlWriter.WriteStartDocument();
 xmlWriter.WriteStartElement(new Document());
 xmlWriter.WriteStartElement(new Body());
@@ -351,7 +353,7 @@ xmlWriter.WriteElement(new Paragraph(new Run(new Text("Streamed!"))));
 xmlWriter.WriteEndElement();
 xmlWriter.WriteEndElement();
 ```
-<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L51-L63' title='Snippet source file'>snippet source</a> | <a href='#snippet-streaming-part-content' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L51-L65' title='Snippet source file'>snippet source</a> | <a href='#snippet-streaming-part-content' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Only one part may be open at a time. Creating a new part or disposing the writer automatically closes the current part.
@@ -396,7 +398,7 @@ entry.AddRelationship(
     TargetMode.External,
     "rId1");
 ```
-<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L81-L87' title='Snippet source file'>snippet source</a> | <a href='#snippet-external-relationship' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L83-L89' title='Snippet source file'>snippet source</a> | <a href='#snippet-external-relationship' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -439,7 +441,7 @@ writer.WritePart(
 // the final buffer — including the ZIP central directory — so remote
 // sinks like SQL BLOB streams don't block the thread on network I/O.
 ```
-<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L128-L139' title='Snippet source file'>snippet source</a> | <a href='#snippet-async-usage' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L130-L141' title='Snippet source file'>snippet source</a> | <a href='#snippet-async-usage' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Internally the writer wraps the target stream in a fixed-size buffer (default 80 KB). `ZipArchive` writes into the buffer synchronously as parts are produced; the buffer only hits the target stream when it fills, which batches many small deflate writes into a few larger ones. On `DisposeAsync`, the final buffer — which always contains the ZIP central directory and any trailing metadata — is pushed to the target via `Stream.WriteAsync`, so the calling thread is not blocked on the final network write.
@@ -458,7 +460,7 @@ using var writer = new OpenXmlPackageWriter(
     // 1 MB
     bufferSize: 1024 * 1024);
 ```
-<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L147-L156' title='Snippet source file'>snippet source</a> | <a href='#snippet-custom-buffer-size' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L149-L158' title='Snippet source file'>snippet source</a> | <a href='#snippet-custom-buffer-size' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 `bufferSize: 0` disables buffering and writes directly to the target. This also disables async flushing on `DisposeAsync` — there's nothing left to flush — so use it only when the target is already a local/in-memory stream where the extra copy isn't worth it.
@@ -506,6 +508,25 @@ Notes and limitations:
  * **XML serialization is synchronous.** `DocumentFormat.OpenXml`'s `OpenXmlElement.WriteTo(XmlWriter)` and `OpenXmlWriter` APIs are sync-only, and `ZipArchive` in Create mode calls sync `Write` on its underlying stream. The async surface exists at the writer's boundary — it cannot make the per-element serialization itself async.
  * **Intermediate writes may still be synchronous.** `ZipArchive` calls `Flush()` on its target stream at a few points, which drains the buffer synchronously. The async guarantee covers the final flush during `DisposeAsync` and explicit `FlushAsync` calls, not every write.
  * **Sync `Dispose` still works.** Calling `Dispose()` (or letting a `using` block dispose the writer) flushes the final buffer synchronously. Only switch to `await using` when you actually want the async flush behaviour.
+
+
+### Compression level
+
+Every ZIP entry is deflated with `CompressionLevel.Optimal` by default. The `OpenXmlPackageWriter` constructor, the `StreamingDocument` factories, and the builders all accept an optional `compressionLevel`:
+
+<!-- snippet: custom-compression-level -->
+<a id='snippet-custom-compression-level'></a>
+```cs
+// Fastest trades a somewhat larger package for less CPU time spent
+// deflating — worthwhile for large documents written to a fast sink.
+// Also accepted by the StreamingDocument factories and the builders.
+await using var workbook = new StreamingWorkbookBuilder(
+    stream,
+    leaveOpen: true,
+    compressionLevel: CompressionLevel.Fastest);
+```
+<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L166-L174' title='Snippet source file'>snippet source</a> | <a href='#snippet-custom-compression-level' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
 
 
 ### Finalization

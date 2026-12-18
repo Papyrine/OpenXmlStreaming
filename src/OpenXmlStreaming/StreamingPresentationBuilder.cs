@@ -18,11 +18,12 @@ namespace OpenXmlStreaming;
 /// notes/handout masters, drop down to <see cref="OpenXmlPackageWriter"/> directly
 /// and use the pattern shown in the migration guide.
 /// </remarks>
-/// <inheritdoc cref="OpenXmlPackageWriter(Stream, bool, int)"/>
+/// <inheritdoc cref="OpenXmlPackageWriter(Stream, bool, int, CompressionLevel)"/>
 public sealed class StreamingPresentationBuilder(
     Stream stream,
     bool leaveOpen = false,
-    int bufferSize = OpenXmlPackageWriter.DefaultBufferSize) :
+    int bufferSize = OpenXmlPackageWriter.DefaultBufferSize,
+    CompressionLevel compressionLevel = CompressionLevel.Optimal) :
     IAsyncDisposable,
     IDisposable
 {
@@ -36,7 +37,7 @@ public sealed class StreamingPresentationBuilder(
     const string themeContentType = "application/vnd.openxmlformats-officedocument.theme+xml";
     const string presentationContentType = "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml";
 
-    OpenXmlPackageWriter writer = StreamingDocument.CreatePresentation(stream, leaveOpen, bufferSize);
+    OpenXmlPackageWriter writer = StreamingDocument.CreatePresentation(stream, leaveOpen, bufferSize, compressionLevel);
     List<(string RelId, uint SlideId)> slides = [];
     bool scaffoldingWritten;
     bool finished;

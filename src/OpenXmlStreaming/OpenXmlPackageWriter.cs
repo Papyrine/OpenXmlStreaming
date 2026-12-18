@@ -16,14 +16,17 @@ public sealed class OpenXmlPackageWriter :
     /// </summary>
     public const int DefaultBufferSize = 81920;
 
+    // UTF-8 without a byte-order mark, matching the Open XML SDK's own DOM save
+    // (OpenXmlPartRootElement.Save), because some consumers cannot handle the BOM.
     static XmlWriterSettings xmlSettings = new()
     {
         CloseOutput = false,
-        Encoding = Encoding.UTF8,
+        Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
     };
 
     BufferedWriteStream? bufferedStream;
     ZipArchive archive;
+    CompressionLevel compressionLevel;
     List<(Uri PartUri, string ContentType)> contentTypes = [];
     List<PartRelationship> relationships = [];
     HashSet<string> writtenParts = [with(StringComparer.OrdinalIgnoreCase)];
@@ -45,8 +48,16 @@ public sealed class OpenXmlPackageWriter :
     /// Larger buffers reduce the number of writes that reach the target, which
     /// matters most for remote sinks like SQL BLOB streams or cloud upload streams.
     /// </param>
-    public OpenXmlPackageWriter(Stream stream, bool leaveOpen = false, int bufferSize = DefaultBufferSize)
+    /// <param name="compressionLevel">
+    /// Deflate compression level applied to every ZIP entry (parts, <c>.rels</c> and
+    /// <c>[Content_Types].xml</c>). Defaults to <see cref="CompressionLevel.Optimal"/>.
+    /// <see cref="CompressionLevel.Fastest"/> trades a larger package for less CPU,
+    /// which can be worthwhile for large spreadsheets written to a fast sink.
+    /// </param>
+    public OpenXmlPackageWriter(Stream stream, bool leaveOpen = false, int bufferSize = DefaultBufferSize, CompressionLevel compressionLevel = CompressionLevel.Optimal)
     {
+        this.compressionLevel = compressionLevel;
+
         if (bufferSize > 0)
         {
             bufferedStream = new(stream, bufferSize, leaveOpen);
@@ -92,10 +103,10 @@ public sealed class OpenXmlPackageWriter :
 
         contentTypes.Add((partUri, contentType));
 
-        var zipEntry = archive.CreateEntry(entryPath, CompressionLevel.Optimal);
+        var zipEntry = archive.CreateEntry(entryPath, compressionLevel);
         var stream = zipEntry.Open();
 
-        currentEntry = new(archive, partUri, stream);
+        currentEntry = new(archive, partUri, stream, compressionLevel);
         return currentEntry;
     }
 
@@ -200,7 +211,7 @@ public sealed class OpenXmlPackageWriter :
             return;
         }
 
-        var entry = archive.CreateEntry("_rels/.rels", CompressionLevel.Optimal);
+        var entry = archive.CreateEntry("_rels/.rels", compressionLevel);
         using var stream = entry.Open();
         WriteRelationshipsXml(stream, relationships);
     }
@@ -232,7 +243,7 @@ public sealed class OpenXmlPackageWriter :
 
     void WriteContentTypes()
     {
-        var entry = archive.CreateEntry("[Content_Types].xml", CompressionLevel.Optimal);
+        var entry = archive.CreateEntry("[Content_Types].xml", compressionLevel);
         using var stream = entry.Open();
         using var writer = XmlWriter.Create(stream, xmlSettings);
 

@@ -17,11 +17,12 @@ namespace OpenXmlStreaming;
 /// can actually reference the header/footer ids the builder hands out, so the
 /// caller has to produce it.
 /// </remarks>
-/// <inheritdoc cref="OpenXmlPackageWriter(Stream, bool, int)"/>
+/// <inheritdoc cref="OpenXmlPackageWriter(Stream, bool, int, CompressionLevel)"/>
 public sealed class StreamingWordDocumentBuilder(
     Stream stream,
     bool leaveOpen = false,
-    int bufferSize = OpenXmlPackageWriter.DefaultBufferSize) :
+    int bufferSize = OpenXmlPackageWriter.DefaultBufferSize,
+    CompressionLevel compressionLevel = CompressionLevel.Optimal) :
     IAsyncDisposable,
     IDisposable
 {
@@ -35,7 +36,7 @@ public sealed class StreamingWordDocumentBuilder(
     const string footerContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml";
     const string documentContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
 
-    OpenXmlPackageWriter writer = StreamingDocument.CreateWord(stream, leaveOpen, bufferSize);
+    OpenXmlPackageWriter writer = StreamingDocument.CreateWord(stream, leaveOpen, bufferSize, compressionLevel);
     List<PartRelationship> documentRelationships = [];
     int nextRelIndex;
     int nextHeaderIndex;

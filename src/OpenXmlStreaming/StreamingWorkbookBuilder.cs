@@ -15,11 +15,12 @@ namespace OpenXmlStreaming;
 /// of <c>(name, uri, relationship id)</c> tuples — one per worksheet — so the
 /// builder inherits the streaming behaviour of <see cref="OpenXmlPackageWriter"/>.
 /// </remarks>
-/// <inheritdoc cref="OpenXmlPackageWriter(Stream, bool, int)"/>
+/// <inheritdoc cref="OpenXmlPackageWriter(Stream, bool, int, CompressionLevel)"/>
 public sealed class StreamingWorkbookBuilder(
     Stream stream,
     bool leaveOpen = false,
-    int bufferSize = OpenXmlPackageWriter.DefaultBufferSize) :
+    int bufferSize = OpenXmlPackageWriter.DefaultBufferSize,
+    CompressionLevel compressionLevel = CompressionLevel.Optimal) :
     IAsyncDisposable,
     IDisposable
 {
@@ -27,7 +28,7 @@ public sealed class StreamingWorkbookBuilder(
     const string worksheetContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml";
     const string workbookContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml";
 
-    OpenXmlPackageWriter writer = StreamingDocument.CreateSpreadsheet(stream, leaveOpen, bufferSize);
+    OpenXmlPackageWriter writer = StreamingDocument.CreateSpreadsheet(stream, leaveOpen, bufferSize, compressionLevel);
     List<(string Name, string Target, string RelId)> worksheets = [];
     bool finished;
 
