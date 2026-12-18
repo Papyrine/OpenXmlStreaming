@@ -14,12 +14,10 @@ The `OpenXmlStreaming` library enables forward-only creation of OpenXML document
 ### Word Document
 
 ```csharp
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OpenXmlStreaming;
 
-using var writer = StreamingDocument.CreateWord(
-    outputStream, WordprocessingDocumentType.Document, leaveOpen: true);
+await using var writer = StreamingDocument.CreateWord(outputStream, leaveOpen: true);
 
 writer.WritePart(
     new Uri("/word/document.xml", UriKind.Relative),
@@ -33,12 +31,10 @@ writer.WritePart(
 ### Spreadsheet
 
 ```csharp
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OpenXmlStreaming;
 
-using var writer = StreamingDocument.CreateSpreadsheet(
-    outputStream, SpreadsheetDocumentType.Workbook);
+await using var writer = StreamingDocument.CreateSpreadsheet(outputStream);
 
 // Write the workbook, referencing the worksheet
 writer.WritePart(
@@ -46,13 +42,13 @@ writer.WritePart(
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
     new Workbook(new Sheets(
         new Sheet { Name = "Sheet1", SheetId = 1, Id = "rId1" })),
-    relationships: new[]
-    {
+    relationships:
+    [
         new PartRelationship(
             new Uri("worksheets/sheet1.xml", UriKind.Relative),
             "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet",
             id: "rId1"),
-    });
+    ]);
 
 // Write the worksheet
 writer.WritePart(
@@ -65,12 +61,10 @@ writer.WritePart(
 ### Presentation
 
 ```csharp
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Presentation;
 using OpenXmlStreaming;
 
-using var writer = StreamingDocument.CreatePresentation(
-    outputStream, PresentationDocumentType.Presentation);
+await using var writer = StreamingDocument.CreatePresentation(outputStream);
 
 writer.WritePart(
     new Uri("/ppt/presentation.xml", UriKind.Relative),
@@ -78,35 +72,44 @@ writer.WritePart(
     new Presentation(new SlideIdList()));
 ```
 
+A presentation that PowerPoint will open also needs a slide master, slide layout and theme. `StreamingPresentationBuilder` (below) writes minimal defaults for those automatically.
+
 ## Core API
 
 ### OpenXmlPackageWriter
 
-The main writer class. Created via the constructor or typed factory methods on `StreamingDocument`.
+The main writer class. Created via the constructor or the typed factory methods on `StreamingDocument`. All parameters after `stream` are optional:
 
 ```csharp
 // Direct construction
-var writer = new OpenXmlPackageWriter(stream, leaveOpen: false);
+var writer = new OpenXmlPackageWriter(
+    stream,
+    leaveOpen: false,
+    bufferSize: OpenXmlPackageWriter.DefaultBufferSize, // 80 KB; 0 disables buffering
+    compressionLevel: CompressionLevel.Optimal);
 
-// Typed factory methods (pre-register main part relationship)
-var writer = StreamingDocument.CreateWord(stream, type, leaveOpen);
-var writer = StreamingDocument.CreateSpreadsheet(stream, type, leaveOpen);
-var writer = StreamingDocument.CreatePresentation(stream, type, leaveOpen);
+// Typed factory methods (pre-register the officeDocument relationship as rId1)
+var word = StreamingDocument.CreateWord(stream, leaveOpen, bufferSize, compressionLevel);
+var spreadsheet = StreamingDocument.CreateSpreadsheet(stream, leaveOpen, bufferSize, compressionLevel);
+var presentation = StreamingDocument.CreatePresentation(stream, leaveOpen, bufferSize, compressionLevel);
 ```
 
-**Methods:**
+**Members:**
 
-| Method | Description |
+| Member | Description |
 |--------|-------------|
 | `AddRelationship(partUri, relationshipType, id?)` | Adds a package-level relationship (written to `_rels/.rels`) |
 | `CreatePart(partUri, contentType)` | Creates a part and returns an `OpenXmlPartEntry` for streaming writes |
 | `WritePart(partUri, contentType, rootElement, relationships?)` | One-shot: writes an element tree as a complete part |
-| `Finish()` | Finalizes the package (writes content types and relationships) |
-| `Dispose()` / `DisposeAsync()` | Calls `Finish()` if needed, then closes the underlying ZIP |
+| `FlushAsync(cancel?)` | Asynchronously flushes the internal write buffer to the target stream |
+| `Dispose()` / `DisposeAsync()` | Finalizes the package: writes `_rels/.rels` and `[Content_Types].xml`, closes the ZIP, flushes the buffer |
+| `DefaultBufferSize` | Default internal buffer size (81920 bytes) |
+
+There is no public `Finish()` method; disposal is what finalizes the package. `DisposeAsync` pushes the final buffer (which contains the ZIP central directory) to the target via `WriteAsync`.
 
 ### OpenXmlPartEntry
 
-Returned by `CreatePart`. Provides access to the part's output stream for streaming XML writing.
+Returned by `CreatePart`. Provides access to the part's output stream for streaming XML writing. Disposing the entry closes the part and writes its `.rels` file if any relationships were added.
 
 ```csharp
 using var entry = writer.CreatePart(partUri, contentType);
@@ -114,8 +117,10 @@ using var entry = writer.CreatePart(partUri, contentType);
 // Add part-level relationships
 entry.AddRelationship(targetUri, relationshipType, targetMode, id);
 
-// Write XML content using OpenXmlWriter
-using var xmlWriter = OpenXmlWriter.Create(entry.Stream);
+// Write XML content using OpenXmlWriter. OpenXmlWriter.Create(Stream) defaults
+// to UTF-8 with a byte-order mark; pass a BOM-less encoding to match the parts
+// that WritePart produces.
+using var xmlWriter = OpenXmlWriter.Create(entry.Stream, new UTF8Encoding(false));
 xmlWriter.WriteStartDocument();
 xmlWriter.WriteStartElement(new Worksheet());
 xmlWriter.WriteStartElement(new SheetData());
@@ -139,13 +144,24 @@ new PartRelationship(
     targetMode: TargetMode.Internal) // default
 ```
 
+### High-level builders
+
+Three builders wrap `OpenXmlPackageWriter` and handle part URIs, relationship ids and the main part for you. Each takes the same `(stream, leaveOpen, bufferSize, compressionLevel)` constructor parameters.
+
+| Builder | Members |
+|---------|---------|
+| `StreamingWorkbookBuilder` | `AddWorksheet(name, worksheet)`; `xl/workbook.xml` is written on dispose |
+| `StreamingWordDocumentBuilder` | `AddStyles`, `AddNumbering`, `AddHeader`, `AddFooter` (each returns the relationship id), then an explicit `WriteDocument(document)` |
+| `StreamingPresentationBuilder` | `AddSlide(slide)`; default theme/master/layout are written on the first slide, `ppt/presentation.xml` on dispose |
+
 ## Key Behaviors
 
 - **Only one part can be open at a time.** Creating a new part auto-closes the previous one.
 - **Parts cannot be modified after writing.** This is a forward-only writer.
-- **Content types and relationships are written last** (during `Finish()`/`Dispose()`), so they capture all parts.
-- **The stream does not need to be seekable.** The writer uses `ZipArchive` in create mode.
-- **`Dispose()` finalizes the package.** You don't need to call `Finish()` explicitly.
+- **Content types and package relationships are written last** (during `Dispose()`/`DisposeAsync()`), so they capture all parts.
+- **The stream does not need to be seekable.** The writer uses `ZipArchive` in create mode, which emits ZIP data descriptors.
+- **Parts are written as UTF-8 without a byte-order mark**, matching the Open XML SDK's own save behaviour.
+- **XML serialization is synchronous.** There is no `WritePartAsync`; the async surface is `FlushAsync` and `DisposeAsync`.
 
 ## Comparison with Standard API
 
@@ -161,4 +177,4 @@ new PartRelationship(
 
 ## Platform Support
 
-Targets `net48` and `net10.0`.
+Targets `net10.0`.
