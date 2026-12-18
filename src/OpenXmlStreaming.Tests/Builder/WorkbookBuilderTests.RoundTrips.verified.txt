@@ -1,35 +1,37 @@
 ﻿{
-  Sheets: [
-    {
-      Name: Revenue,
-      Columns: [
-        {
-          Name: Q1,
-          ContainsRichText: false,
-          RequiredHighlight: false
-        },
-        {
-          Name: 1000,
-          ContainsRichText: false,
-          RequiredHighlight: false
-        }
-      ]
-    },
-    {
-      Name: Expenses,
-      Columns: [
-        {
-          Name: Rent,
-          ContainsRichText: false,
-          RequiredHighlight: false
-        },
-        {
-          Name: 500,
-          ContainsRichText: false,
-          RequiredHighlight: false
-        }
-      ]
-    }
-  ],
-  WorksheetCount: 2
+  Document: {
+    Sheets: [
+      {
+        Name: Revenue,
+        Columns: [
+          {
+            Name: Q1,
+            ContainsRichText: false,
+            RequiredHighlight: false
+          },
+          {
+            Name: 1000,
+            ContainsRichText: false,
+            RequiredHighlight: false
+          }
+        ]
+      },
+      {
+        Name: Expenses,
+        Columns: [
+          {
+            Name: Rent,
+            ContainsRichText: false,
+            RequiredHighlight: false
+          },
+          {
+            Name: 500,
+            ContainsRichText: false,
+            RequiredHighlight: false
+          }
+        ]
+      }
+    ],
+    WorksheetCount: 2
+  }
 }

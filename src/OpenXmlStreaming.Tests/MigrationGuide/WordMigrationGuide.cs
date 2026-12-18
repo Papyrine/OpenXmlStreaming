@@ -62,16 +62,7 @@ public class WordMigrationGuide
         #endregion
 
         stream.Position = 0;
-        await Verify(stream, extension: "docx")
-            .Snapshot(
-                """
-                {
-                  Text:
-                Quarterly Report
-                Revenue grew 15% year-over-year.
-                Operating costs held flat.
-                }
-                """);
+        await Verify(stream, extension: "docx");
     }
 
     [Test]
@@ -140,16 +131,7 @@ public class WordMigrationGuide
         #endregion
 
         stream.Position = 0;
-        await Verify(stream, extension: "docx")
-            .Snapshot(
-                """
-                {
-                  Text:
-                Quarterly Report
-                Revenue grew 15% year-over-year.
-                Operating costs held flat.
-                }
-                """);
+        await Verify(stream, extension: "docx");
     }
 
     [Test]
@@ -208,15 +190,6 @@ public class WordMigrationGuide
         #endregion
 
         stream.Position = 0;
-        await Verify(stream, extension: "docx")
-            .Snapshot(
-                """
-                {
-                  Text:
-                Quarterly Report
-                Revenue grew 15% year-over-year.
-                Operating costs held flat.
-                }
-                """);
+        await Verify(stream, extension: "docx");
     }
 }

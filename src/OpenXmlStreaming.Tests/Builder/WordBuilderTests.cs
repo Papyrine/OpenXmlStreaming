@@ -67,15 +67,7 @@ public class WordBuilderTests
         await Assert.That(doc.MainDocumentPart.StyleDefinitionsPart).IsNotNull();
 
         stream.Position = 0;
-        await Verify(stream, extension: "docx")
-            .Snapshot(
-                """
-                {
-                  Text:
-                Quarterly Report
-                Revenue grew 15% year-over-year.
-                }
-                """);
+        await Verify(stream, extension: "docx");
     }
 
     [Test]

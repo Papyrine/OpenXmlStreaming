@@ -1,35 +1,37 @@
 ﻿{
-  Sheets: [
-    {
-      Name: Revenue,
-      Columns: [
-        {
-          Name: Quarter,
-          ContainsRichText: false,
-          RequiredHighlight: false
-        },
-        {
-          Name: Revenue,
-          ContainsRichText: false,
-          RequiredHighlight: false
-        }
-      ]
-    },
-    {
-      Name: Expenses,
-      Columns: [
-        {
-          Name: Category,
-          ContainsRichText: false,
-          RequiredHighlight: false
-        },
-        {
-          Name: Amount,
-          ContainsRichText: false,
-          RequiredHighlight: false
-        }
-      ]
-    }
-  ],
-  WorksheetCount: 2
+  Document: {
+    Sheets: [
+      {
+        Name: Revenue,
+        Columns: [
+          {
+            Name: Quarter,
+            ContainsRichText: false,
+            RequiredHighlight: false
+          },
+          {
+            Name: Revenue,
+            ContainsRichText: false,
+            RequiredHighlight: false
+          }
+        ]
+      },
+      {
+        Name: Expenses,
+        Columns: [
+          {
+            Name: Category,
+            ContainsRichText: false,
+            RequiredHighlight: false
+          },
+          {
+            Name: Amount,
+            ContainsRichText: false,
+            RequiredHighlight: false
+          }
+        ]
+      }
+    ],
+    WorksheetCount: 2
+  }
 }

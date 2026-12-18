@@ -30,13 +30,7 @@ public class OpenXmlPackageWriterTests
         await Assert.That(doc.MainDocumentPart.Document!.Body!.InnerText).IsEqualTo("Hello!");
         stream.Position = 0;
 
-        await Verify(stream, extension: "docx")
-            .Snapshot(
-                """
-                {
-                  Text: Hello!
-                }
-                """);
+        await Verify(stream, extension: "docx");
     }
 
     [Test]
@@ -58,13 +52,7 @@ public class OpenXmlPackageWriterTests
         await Assert.That(doc.MainDocumentPart!.Document!.Body!.InnerText).IsEqualTo("Forward-only!");
         stream.Position = 0;
 
-        await Verify(stream, extension: "docx")
-            .Snapshot(
-                """
-                {
-                  Text: Forward-only!
-                }
-                """);
+        await Verify(stream, extension: "docx");
     }
 
     [Test]
@@ -92,13 +80,7 @@ public class OpenXmlPackageWriterTests
         await Assert.That(doc.MainDocumentPart!.Document!.Body!.InnerText).IsEqualTo("Non-seekable!");
         stream.Position = 0;
 
-        await Verify(stream, extension: "docx")
-            .Snapshot(
-                """
-                {
-                  Text: Non-seekable!
-                }
-                """);
+        await Verify(stream, extension: "docx");
     }
 
     [Test]
@@ -132,13 +114,7 @@ public class OpenXmlPackageWriterTests
         await Assert.That(doc.MainDocumentPart!.Document!.Body!.InnerText).IsEqualTo("Streamed!");
         stream.Position = 0;
 
-        await Verify(stream, extension: "docx")
-            .Snapshot(
-                """
-                {
-                  Text: Streamed!
-                }
-                """);
+        await Verify(stream, extension: "docx");
     }
 
     [Test]
@@ -183,8 +159,7 @@ public class OpenXmlPackageWriterTests
         await Assert.That(rels).IsNotEmpty();
         stream.Position = 0;
 
-        await Verify(stream, extension: "docx")
-            .Snapshot("{}");
+        await Verify(stream, extension: "docx");
     }
 
     [Test]
@@ -314,8 +289,7 @@ public class OpenXmlPackageWriterTests
         await Assert.That(doc.PresentationPart!.Presentation).IsNotNull();
         stream.Position = 0;
 
-        await Verify(stream, extension: "pptx")
-            .Snapshot("{}");
+        await Verify(stream, extension: "pptx");
     }
 
     [Test]
@@ -354,8 +328,7 @@ public class OpenXmlPackageWriterTests
         await Assert.That(doc.MainDocumentPart!.HyperlinkRelationships).IsNotEmpty();
         stream.Position = 0;
 
-        await Verify(stream, extension: "docx")
-            .Snapshot("{}");
+        await Verify(stream, extension: "docx");
     }
 
     [Test]
@@ -820,7 +793,6 @@ public class OpenXmlPackageWriterTests
 
         stream.Position = 0;
 
-        await Verify(stream, extension: "docx")
-            .Snapshot("{}");
+        await Verify(stream, extension: "docx");
     }
 }

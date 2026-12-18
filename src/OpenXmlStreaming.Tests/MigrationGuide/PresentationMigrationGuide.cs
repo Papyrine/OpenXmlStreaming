@@ -65,14 +65,7 @@ public class PresentationMigrationGuide
 #endregion
 
         stream.Position = 0;
-        await Verify(stream, extension: "pptx")
-            .Snapshot(
-                """
-                {
-                  SlideCount: 1,
-                  Text: Kickoff
-                }
-                """);
+        await Verify(stream, extension: "pptx");
     }
 
     [Test]
@@ -164,14 +157,7 @@ public class PresentationMigrationGuide
 #endregion
 
         stream.Position = 0;
-        await Verify(stream, extension: "pptx")
-            .Snapshot(
-                """
-                {
-                  SlideCount: 1,
-                  Text: Kickoff
-                }
-                """);
+        await Verify(stream, extension: "pptx");
     }
 
     [Test]
@@ -190,14 +176,7 @@ public class PresentationMigrationGuide
         #endregion
 
         stream.Position = 0;
-        await Verify(stream, extension: "pptx")
-            .Snapshot(
-                """
-                {
-                  SlideCount: 1,
-                  Text: Kickoff
-                }
-                """);
+        await Verify(stream, extension: "pptx");
     }
 
     static SlideMaster BuildSlideMaster() =>
