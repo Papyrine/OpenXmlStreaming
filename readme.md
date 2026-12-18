@@ -20,7 +20,7 @@ https://nuget.org/packages/OpenXmlStreaming/
 
 ## Why
 
-`DocumentFormat.OpenXml` and `System.IO.Packaging` require a seekable stream because the underlying ZIP writer patches headers in place. That forces callers to either buffer the full package to a `MemoryStream` before flushing it to the network, or write to a temporary file. `OpenXmlStreaming` uses `ZipArchive` in `Create` mode, which emits ZIP data descriptors instead of back-patching, allowing true forward-only output.
+`DocumentFormat.OpenXml`'s `XxxDocument.Create(stream, ...)` cannot target a non-seekable or write-only stream. The SDK requires the stream to be readable, always opens the underlying `System.IO.Packaging` package for `ReadWrite` (which puts `ZipArchive` in `Update` mode and so needs a readable, seekable stream), and reads existing relationships back as parts are added. `System.IO.Packaging` on its own is less restrictive — on .NET Core, `Package.Open(stream, FileMode.Create, FileAccess.Write)` accepts a non-seekable stream — but the SDK does not expose that mode. That forces SDK callers to either buffer the full package to a `MemoryStream` before flushing it to the network, or write to a temporary file. `OpenXmlStreaming` writes the ZIP itself using `ZipArchive` in `Create` mode, which emits ZIP data descriptors instead of back-patching local headers, allowing true forward-only output while still using the SDK's element classes for serialization.
 
 
 ## When to use
