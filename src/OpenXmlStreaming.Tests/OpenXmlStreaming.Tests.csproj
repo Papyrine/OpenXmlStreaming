@@ -9,6 +9,7 @@
     <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
     <PackageReference Include="Verify.TUnit" />
     <PackageReference Include="Verify.OpenXml" />
+    <PackageReference Include="Morph" />
     <PackageReference Include="DiffEngine" />
     <ProjectReference Include="..\OpenXmlStreaming\OpenXmlStreaming.csproj" />
   </ItemGroup>
