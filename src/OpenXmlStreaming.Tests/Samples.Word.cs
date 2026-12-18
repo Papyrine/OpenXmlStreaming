@@ -53,7 +53,9 @@ public partial class Samples
             new("/word/document.xml", UriKind.Relative),
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml");
 
-        using var xmlWriter = OpenXmlWriter.Create(entry.Stream);
+        // OpenXmlWriter.Create(Stream) defaults to UTF-8 with a byte-order mark.
+        // Pass a BOM-less encoding to match the parts WritePart produces.
+        using var xmlWriter = OpenXmlWriter.Create(entry.Stream, new UTF8Encoding(false));
         xmlWriter.WriteStartDocument();
         xmlWriter.WriteStartElement(new Document());
         xmlWriter.WriteStartElement(new Body());

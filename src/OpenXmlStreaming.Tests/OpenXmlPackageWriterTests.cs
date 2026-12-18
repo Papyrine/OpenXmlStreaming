@@ -117,7 +117,7 @@ public class OpenXmlPackageWriterTests
                 new("/word/document.xml", UriKind.Relative),
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml");
 
-            using var xmlWriter = OpenXmlWriter.Create(entry.Stream);
+            using var xmlWriter = OpenXmlWriter.Create(entry.Stream, new UTF8Encoding(false));
             xmlWriter.WriteStartDocument();
             xmlWriter.WriteStartElement(new Document());
             xmlWriter.WriteStartElement(new Body());
@@ -162,7 +162,7 @@ public class OpenXmlPackageWriterTests
                     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles",
                     id: "rId1");
 
-                using var xmlWriter = OpenXmlWriter.Create(entry.Stream);
+                using var xmlWriter = OpenXmlWriter.Create(entry.Stream, new UTF8Encoding(false));
                 xmlWriter.WriteStartDocument();
                 xmlWriter.WriteStartElement(new Document());
                 xmlWriter.WriteStartElement(new Body());
@@ -235,7 +235,7 @@ public class OpenXmlPackageWriterTests
             new("/word/document.xml", UriKind.Relative),
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml");
 
-        using (var xmlWriter = OpenXmlWriter.Create(entry1.Stream))
+        using (var xmlWriter = OpenXmlWriter.Create(entry1.Stream, new UTF8Encoding(false)))
         {
             xmlWriter.WriteStartDocument();
             xmlWriter.WriteStartElement(new Document());
@@ -340,7 +340,7 @@ public class OpenXmlPackageWriterTests
                 TargetMode.External,
                 "rId1");
 
-            using var xmlWriter = OpenXmlWriter.Create(entry.Stream);
+            using var xmlWriter = OpenXmlWriter.Create(entry.Stream, new UTF8Encoding(false));
             xmlWriter.WriteStartDocument();
             xmlWriter.WriteStartElement(new Document());
             xmlWriter.WriteStartElement(new Body());
@@ -378,6 +378,54 @@ public class OpenXmlPackageWriterTests
         using var reader = new StreamReader(relsStream);
         var xml = await reader.ReadToEndAsync();
         await Assert.That(xml).Contains("Target=\"other.xml\"");
+    }
+
+    [Test]
+    public async Task WrittenParts_HaveNoByteOrderMark()
+    {
+        using var stream = new MemoryStream();
+
+        await using (var writer = StreamingDocument.CreateWord(stream, leaveOpen: true))
+        {
+            writer.WritePart(
+                new("/word/document.xml", UriKind.Relative),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
+                new Document(new Body(new Paragraph(new Run(new Text("No BOM!"))))),
+                [
+                    new(
+                        new("styles.xml", UriKind.Relative),
+                        "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles",
+                        id: "rId1")
+                ]);
+
+            writer.WritePart(
+                new("/word/styles.xml", UriKind.Relative),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml",
+                new Styles());
+        }
+
+        stream.Position = 0;
+        await using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+
+        var entryNames = archive.Entries.Select(_ => _.FullName).ToList();
+        await Assert.That(entryNames).Contains("[Content_Types].xml");
+        await Assert.That(entryNames).Contains("_rels/.rels");
+        await Assert.That(entryNames).Contains("word/_rels/document.xml.rels");
+        await Assert.That(entryNames).Contains("word/document.xml");
+        await Assert.That(entryNames).Contains("word/styles.xml");
+
+        foreach (var entry in archive.Entries)
+        {
+            await using var entryStream = entry.Open();
+            var prefix = new byte[3];
+            var read = await entryStream.ReadAtLeastAsync(prefix, prefix.Length, throwOnEndOfStream: false);
+
+            await Assert.That(read).IsEqualTo(prefix.Length);
+            await Assert.That(prefix.SequenceEqual(Encoding.UTF8.Preamble.ToArray()))
+                .IsFalse()
+                .Because($"'{entry.FullName}' must not start with a UTF-8 byte-order mark");
+            await Assert.That(prefix[0]).IsEqualTo((byte)'<');
+        }
     }
 
     [Test]

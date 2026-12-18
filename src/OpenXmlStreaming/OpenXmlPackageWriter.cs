@@ -16,10 +16,12 @@ public sealed class OpenXmlPackageWriter :
     /// </summary>
     public const int DefaultBufferSize = 81920;
 
+    // UTF-8 without a byte-order mark, matching the Open XML SDK's own DOM save
+    // (OpenXmlPartRootElement.Save), because some consumers cannot handle the BOM.
     static XmlWriterSettings xmlSettings = new()
     {
         CloseOutput = false,
-        Encoding = Encoding.UTF8,
+        Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
     };
 
     BufferedWriteStream? bufferedStream;
