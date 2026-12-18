@@ -234,7 +234,7 @@ word.WriteDocument(
                     Id = footerId
                 }))));
 ```
-<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L166-L221' title='Snippet source file'>snippet source</a> | <a href='#snippet-word-document-builder' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L182-L237' title='Snippet source file'>snippet source</a> | <a href='#snippet-word-document-builder' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 `AddStyles`/`AddNumbering`/`AddHeader`/`AddFooter` write the sub-part immediately and return the relationship id. For sub-parts that the document body needs to reference by id (`HeaderReference`, `FooterReference`), pass the returned string into the appropriate content element. `WriteDocument` writes the main `word/document.xml` last, with all accumulated relationships wired up — **it is explicit rather than dispose-triggered** because only the caller can produce a body that references the ids the builder hands out.
@@ -508,6 +508,25 @@ Notes and limitations:
  * **XML serialization is synchronous.** `DocumentFormat.OpenXml`'s `OpenXmlElement.WriteTo(XmlWriter)` and `OpenXmlWriter` APIs are sync-only, and `ZipArchive` in Create mode calls sync `Write` on its underlying stream. The async surface exists at the writer's boundary — it cannot make the per-element serialization itself async.
  * **Intermediate writes may still be synchronous.** `ZipArchive` calls `Flush()` on its target stream at a few points, which drains the buffer synchronously. The async guarantee covers the final flush during `DisposeAsync` and explicit `FlushAsync` calls, not every write.
  * **Sync `Dispose` still works.** Calling `Dispose()` (or letting a `using` block dispose the writer) flushes the final buffer synchronously. Only switch to `await using` when you actually want the async flush behaviour.
+
+
+### Compression level
+
+Every ZIP entry is deflated with `CompressionLevel.Optimal` by default. The `OpenXmlPackageWriter` constructor, the `StreamingDocument` factories, and the builders all accept an optional `compressionLevel`:
+
+<!-- snippet: custom-compression-level -->
+<a id='snippet-custom-compression-level'></a>
+```cs
+// Fastest trades a somewhat larger package for less CPU time spent
+// deflating — worthwhile for large documents written to a fast sink.
+// Also accepted by the StreamingDocument factories and the builders.
+await using var workbook = new StreamingWorkbookBuilder(
+    stream,
+    leaveOpen: true,
+    compressionLevel: CompressionLevel.Fastest);
+```
+<sup><a href='/src/OpenXmlStreaming.Tests/Samples.Word.cs#L166-L174' title='Snippet source file'>snippet source</a> | <a href='#snippet-custom-compression-level' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
 
 
 ### Finalization

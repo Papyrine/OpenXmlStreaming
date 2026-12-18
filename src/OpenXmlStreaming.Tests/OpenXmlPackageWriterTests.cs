@@ -429,6 +429,46 @@ public class OpenXmlPackageWriterTests
     }
 
     [Test]
+    public async Task CompressionLevel_NoCompression_StoresEntriesUncompressed()
+    {
+        var optimal = await WriteRepetitiveDocument(CompressionLevel.Optimal);
+        var stored = await WriteRepetitiveDocument(CompressionLevel.NoCompression);
+
+        await Assert.That(stored.Length).IsGreaterThan(optimal.Length);
+
+        using var stream = new MemoryStream(stored);
+        await using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+        foreach (var entry in archive.Entries)
+        {
+            await Assert.That(entry.CompressedLength)
+                .IsEqualTo(entry.Length)
+                .Because($"'{entry.FullName}' should be stored uncompressed");
+        }
+
+        stream.Position = 0;
+        using var document = WordprocessingDocument.Open(stream, false);
+        await Assert.That(document.MainDocumentPart!.Document!.Body!.ChildElements.Count).IsEqualTo(200);
+    }
+
+    static async Task<byte[]> WriteRepetitiveDocument(CompressionLevel compressionLevel)
+    {
+        using var stream = new MemoryStream();
+
+        await using (var writer = StreamingDocument.CreateWord(stream, leaveOpen: true, compressionLevel: compressionLevel))
+        {
+            var paragraphs = Enumerable.Range(0, 200)
+                .Select(_ => new Paragraph(new Run(new Text("Repeated text compresses well."))));
+
+            writer.WritePart(
+                new("/word/document.xml", UriKind.Relative),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
+                new Document(new Body(paragraphs)));
+        }
+
+        return stream.ToArray();
+    }
+
+    [Test]
     public async Task AddRelationship_AutoGeneratesId()
     {
         using var stream = new MemoryStream();

@@ -159,6 +159,22 @@ public partial class Samples
     }
 
     [Test]
+    public async Task CustomCompressionLevel()
+    {
+        using var stream = new MemoryStream();
+
+        #region custom-compression-level
+        // Fastest trades a somewhat larger package for less CPU time spent
+        // deflating — worthwhile for large documents written to a fast sink.
+        // Also accepted by the StreamingDocument factories and the builders.
+        await using var workbook = new StreamingWorkbookBuilder(
+            stream,
+            leaveOpen: true,
+            compressionLevel: CompressionLevel.Fastest);
+        #endregion
+    }
+
+    [Test]
     public async Task WordDocumentBuilderSample()
     {
         using var stream = new MemoryStream();

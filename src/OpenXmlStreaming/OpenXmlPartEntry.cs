@@ -7,17 +7,19 @@ namespace OpenXmlStreaming;
 public sealed class OpenXmlPartEntry : IDisposable
 {
     ZipArchive archive;
+    CompressionLevel compressionLevel;
     Uri partUri;
     Stream stream;
     List<PartRelationship>? relationships;
     bool disposed;
     int nextRelId;
 
-    internal OpenXmlPartEntry(ZipArchive archive, Uri partUri, Stream stream)
+    internal OpenXmlPartEntry(ZipArchive archive, Uri partUri, Stream stream, CompressionLevel compressionLevel)
     {
         this.archive = archive;
         this.partUri = partUri;
         this.stream = stream;
+        this.compressionLevel = compressionLevel;
     }
 
     /// <summary>
@@ -71,7 +73,7 @@ public sealed class OpenXmlPartEntry : IDisposable
     {
         var relsPath = GetRelsPath();
 
-        var relsEntry = archive.CreateEntry(relsPath, CompressionLevel.Optimal);
+        var relsEntry = archive.CreateEntry(relsPath, compressionLevel);
         using var relsStream = relsEntry.Open();
         OpenXmlPackageWriter.WriteRelationshipsXml(relsStream, relationships!);
     }
