@@ -3,6 +3,11 @@
 [![Build status](https://github.com/Papyrine/OpenXmlStreaming/actions/workflows/build.yml/badge.svg)](https://github.com/Papyrine/OpenXmlStreaming/actions/workflows/build.yml)
 [![NuGet Status](https://img.shields.io/nuget/v/OpenXmlStreaming.svg?label=OpenXmlStreaming)](https://www.nuget.org/packages/OpenXmlStreaming/)
 
+> [!WARNING]
+> **OpenXmlStreaming is deprecated.** It is now part of [OpenXmlKit](https://github.com/Papyrine/OpenXmlKit), and no further changes will be made here.
+>
+> To move, replace the `OpenXmlStreaming` package reference with [`OpenXmlKit`](https://www.nuget.org/packages/OpenXmlKit/), and `using OpenXmlStreaming;` with `using OpenXmlKit.Streaming;`. The types and their members are the same. See the [OpenXmlKit streaming docs](https://github.com/Papyrine/OpenXmlKit/blob/main/docs/streaming.md).
+
 Forward-only writer for Office Open XML documents (`.docx`, `.xlsx`, `.pptx`). Writes directly to any writable stream — including non-seekable streams such as HTTP response bodies — without buffering the whole document in a `MemoryStream`.
 
 
