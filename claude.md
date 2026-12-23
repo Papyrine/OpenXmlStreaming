@@ -2,6 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**This library is deprecated.** The code moved to [OpenXmlKit](https://github.com/Papyrine/OpenXmlKit), under
+`src/OpenXmlKit/Streaming`. Make changes there rather than here.
+
 ## Working directory
 
 All build, test, and tool invocations run from `src/`.
